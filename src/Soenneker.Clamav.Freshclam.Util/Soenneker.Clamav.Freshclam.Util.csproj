@@ -48,9 +48,9 @@
     <ItemGroup>
         <PackageReference Include="Soenneker.Clamav.Freshclam.Linux" Version="11.0.94" PrivateAssets="analyzers;build" />
         <PackageReference Include="Soenneker.Clamav.Freshclam.Windows" Version="11.0.98" PrivateAssets="analyzers;build" />
-        <PackageReference Include="Soenneker.Utils.File" Version="11.0.2370" />
+        <PackageReference Include="Soenneker.Utils.File" Version="11.0.2373" />
         <PackageReference Include="Soenneker.Utils.Paths.Resources" Version="11.0.350" />
-        <PackageReference Include="Soenneker.Utils.Process" Version="11.0.1643" />
+        <PackageReference Include="Soenneker.Utils.Process" Version="11.0.1645" />
     </ItemGroup>
     <ItemGroup>
     </ItemGroup>
