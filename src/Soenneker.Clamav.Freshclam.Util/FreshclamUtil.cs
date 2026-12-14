@@ -23,6 +23,7 @@ namespace Soenneker.Clamav.Freshclam.Util;
 /// <inheritdoc cref="IFreshclamUtil" />
 public sealed class FreshclamUtil : IFreshclamUtil
 {
+    private static readonly FreshclamOptions _defaults = new();
     private static readonly AsyncLock _updateLock = new();
     private static readonly string[] _definitionExtensions = ["cvd", "cld", "cud", "ndb"];
     private static readonly string[] _requiredDatabases = ["main", "daily", "bytecode"];
@@ -57,7 +58,7 @@ public sealed class FreshclamUtil : IFreshclamUtil
     public async ValueTask<IReadOnlyList<string>> Update(string? databaseDirectory = null, FreshclamOptions? options = null,
         CancellationToken cancellationToken = default)
     {
-        options ??= new FreshclamOptions();
+        options ??= _defaults;
         Validate(options);
         (string runtimeDirectory, string freshclamPath) = await GetRuntimePaths(cancellationToken).NoSync();
         await EnsureToolExists(freshclamPath, cancellationToken).NoSync();
@@ -138,7 +139,7 @@ public sealed class FreshclamUtil : IFreshclamUtil
 
         try
         {
-            await _fileUtil.Write(configurationPath, BuildConfiguration(new FreshclamOptions()), log: false, cancellationToken).NoSync();
+            await _fileUtil.Write(configurationPath, BuildConfiguration(_defaults), log: false, cancellationToken).NoSync();
             string arguments = $"--config-file={Quote(configurationPath)} --version";
             List<string> output = await _processUtil.Start(freshclamPath, runtimeDirectory, arguments, log: false,
                 environmentalVars: BuildEnvironment(runtimeDirectory), cancellationToken: cancellationToken).NoSync();
