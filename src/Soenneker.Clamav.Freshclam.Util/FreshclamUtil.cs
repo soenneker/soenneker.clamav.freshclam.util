@@ -80,7 +80,7 @@ public sealed class FreshclamUtil : IFreshclamUtil
                 _logger.LogDebug("Acquired the FreshClam update lock");
                 await _fileUtil.Write(configurationPath, BuildConfiguration(options), log: false, cancellationToken).NoSync();
 
-                string arguments = $"--config-file={Quote(configurationPath)} --datadir={Quote(fullDatabaseDirectory)} --stdout";
+                string arguments = $"--config-file=\"{Escape(configurationPath)}\" --datadir=\"{Escape(fullDatabaseDirectory)}\" --stdout";
                 List<string> output = await _processUtil.Start(freshclamPath, runtimeDirectory, arguments, timeout: options.Timeout, log: false,
                     environmentalVars: BuildEnvironment(runtimeDirectory), cancellationToken: cancellationToken).NoSync();
 
@@ -140,7 +140,7 @@ public sealed class FreshclamUtil : IFreshclamUtil
         try
         {
             await _fileUtil.Write(configurationPath, BuildConfiguration(_defaults), log: false, cancellationToken).NoSync();
-            string arguments = $"--config-file={Quote(configurationPath)} --version";
+            string arguments = $"--config-file=\"{Escape(configurationPath)}\" --version";
             List<string> output = await _processUtil.Start(freshclamPath, runtimeDirectory, arguments, log: false,
                 environmentalVars: BuildEnvironment(runtimeDirectory), cancellationToken: cancellationToken).NoSync();
             return output.Count == 0 ? string.Empty : output[0];
@@ -237,5 +237,5 @@ public sealed class FreshclamUtil : IFreshclamUtil
             throw new PlatformNotSupportedException("Soenneker.Clamav.Freshclam.Util supports Linux x64 and Windows x64.");
     }
 
-    private static string Quote(string value) => $"\"{value.Replace("\"", "\\\"")}\"";
+    private static string Escape(string value) => value.Replace("\"", "\\\"");
 }
