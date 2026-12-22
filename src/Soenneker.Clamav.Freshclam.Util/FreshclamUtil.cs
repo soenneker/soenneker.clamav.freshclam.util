@@ -23,6 +23,34 @@ namespace Soenneker.Clamav.Freshclam.Util;
 /// <inheritdoc cref="IFreshclamUtil" />
 public sealed class FreshclamUtil : IFreshclamUtil
 {
+    private static readonly Action<ILogger, string, Exception?> _logInitialized =
+        LoggerMessage.Define<string>(LogLevel.Debug, default,
+            "Initialized FreshClam for {RuntimeIdentifier}");
+
+    private static readonly Action<ILogger, string, Exception?> _logUpdating =
+        LoggerMessage.Define<string>(LogLevel.Information, default,
+            "Updating ClamAV definitions in {DatabaseDirectory}");
+
+    private static readonly Action<ILogger, string, int, Exception?> _logUpdated =
+        LoggerMessage.Define<string, int>(LogLevel.Information, default,
+            "Updated ClamAV definitions in {DatabaseDirectory}; FreshClam returned {OutputLineCount} output lines");
+
+    private static readonly Action<ILogger, string, Exception?> _logCancelled =
+        LoggerMessage.Define<string>(LogLevel.Information, default,
+            "FreshClam update was cancelled for {DatabaseDirectory}");
+
+    private static readonly Action<ILogger, string, Exception?> _logFailed =
+        LoggerMessage.Define<string>(LogLevel.Error, default,
+            "FreshClam failed to update {DatabaseDirectory}");
+
+    private static readonly Action<ILogger, string, string, Exception?> _logFound =
+        LoggerMessage.Define<string, string>(LogLevel.Debug, default,
+            "Found ClamAV {DefinitionExtension} definitions in {DatabaseDirectory}");
+
+    private static readonly Action<ILogger, string, Exception?> _logMissing =
+        LoggerMessage.Define<string>(LogLevel.Debug, default,
+            "No supported ClamAV definitions were found in {DatabaseDirectory}");
+
     private static readonly FreshclamOptions _defaults = new();
     private static readonly AsyncLock _updateLock = new();
     private static readonly string[] _definitionExtensions = ["cvd", "cld", "cud", "ndb"];
@@ -52,7 +80,7 @@ public sealed class FreshclamUtil : IFreshclamUtil
         _windows = RuntimeUtil.IsWindows();
         _runtimeIdentifier = _windows ? "win-x64" : "linux-x64";
         if (_logger.IsEnabled(LogLevel.Debug))
-            _logger.LogDebug("Initialized FreshClam for {RuntimeIdentifier}", _runtimeIdentifier);
+            _logInitialized(_logger, _runtimeIdentifier, null);
     }
 
     public async ValueTask<IReadOnlyList<string>> Update(string? databaseDirectory = null, FreshclamOptions? options = null,
@@ -72,7 +100,7 @@ public sealed class FreshclamUtil : IFreshclamUtil
 
         try
         {
-            _logger.LogInformation("Updating ClamAV definitions in {DatabaseDirectory}", fullDatabaseDirectory);
+            _logUpdating(_logger, fullDatabaseDirectory, null);
             _logger.LogDebug("Waiting for the FreshClam update lock");
 
             using (await _updateLock.Lock(cancellationToken).NoSync())
@@ -86,19 +114,18 @@ public sealed class FreshclamUtil : IFreshclamUtil
 
                 await ValidateDatabases(fullDatabaseDirectory, cancellationToken).NoSync();
                 await _fileUtil.TryDelete(Path.Combine(fullDatabaseDirectory, "freshclam.dat"), log: false, cancellationToken).NoSync();
-                _logger.LogInformation("Updated ClamAV definitions in {DatabaseDirectory}; FreshClam returned {OutputLineCount} output lines",
-                    fullDatabaseDirectory, output.Count);
+                _logUpdated(_logger, fullDatabaseDirectory, output.Count, null);
                 return output;
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            _logger.LogInformation("FreshClam update was cancelled for {DatabaseDirectory}", fullDatabaseDirectory);
+            _logCancelled(_logger, fullDatabaseDirectory, null);
             throw;
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "FreshClam failed to update {DatabaseDirectory}", fullDatabaseDirectory);
+            _logFailed(_logger, fullDatabaseDirectory, exception);
             throw;
         }
         finally
@@ -120,13 +147,13 @@ public sealed class FreshclamUtil : IFreshclamUtil
             if ((await _directoryUtil.GetFilesByExtension(fullDatabaseDirectory, extension, recursive: false, cancellationToken).NoSync()).Count > 0)
             {
                 if (_logger.IsEnabled(LogLevel.Debug))
-                    _logger.LogDebug("Found ClamAV {DefinitionExtension} definitions in {DatabaseDirectory}", extension, fullDatabaseDirectory);
+                    _logFound(_logger, extension, fullDatabaseDirectory, null);
                 return true;
             }
         }
 
         if (_logger.IsEnabled(LogLevel.Debug))
-            _logger.LogDebug("No supported ClamAV definitions were found in {DatabaseDirectory}", fullDatabaseDirectory);
+            _logMissing(_logger, fullDatabaseDirectory, null);
         return false;
     }
 
